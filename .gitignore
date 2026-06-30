@@ -38,6 +38,9 @@ yarn-error.*
 
 example
 
+# Nudge: product docs (PRD + UC specs) kept out of the repo
+docs/
+
 # generated native folders
 /ios
 /android
