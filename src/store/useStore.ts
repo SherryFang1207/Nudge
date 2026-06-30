@@ -62,6 +62,7 @@ interface State {
 
   // item lifecycle (UC-2 / UC-3 / UC-4) — BR-1 transitions
   createItem: (input: NewItemInput) => string;
+  setPrice: (itemId: string, price: number) => void; // BR-5: user-entered price
   parkItem: (itemId: string) => void; // → wanted (+ cooling-off timer)
   commitToGoal: (itemId: string, crossMonth?: boolean) => void; // → scheduled
   dismissItem: (itemId: string) => void; // → dismissed
@@ -119,6 +120,9 @@ export const useStore = create<State>((set, get) => ({
     });
     return id;
   },
+
+  setPrice: (itemId, price) =>
+    set((s) => ({ items: s.items.map((it) => (it.id === itemId ? { ...it, price } : it)) })),
 
   parkItem: (itemId) =>
     set((s) => {
