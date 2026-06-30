@@ -8,24 +8,27 @@ import { PennyMood } from '@/components/PennyAvatar';
  * steps pause for a button tap and may branch via `goto`.
  */
 
-export interface PennyStep {
+/** A visible step may jump after being shown; `'END'` finishes the scene. */
+interface Jumpable {
+  id?: string;
+  goto?: string;
+}
+
+export interface PennyStep extends Jumpable {
   type: 'penny';
   text: string;
   mood?: PennyMood;
-  id?: string;
 }
 
-export interface UserStep {
+export interface UserStep extends Jumpable {
   type: 'user';
   text: string;
-  id?: string;
 }
 
 /** Inline rich content rendered in the transcript (product card, budget bar, jar…). */
-export interface CardStep {
+export interface CardStep extends Jumpable {
   type: 'card';
   render: () => ReactNode;
-  id?: string;
 }
 
 /** Silent side effect (usually a store mutation); auto-advances. */

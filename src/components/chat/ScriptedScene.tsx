@@ -61,13 +61,15 @@ export function ScriptedScene({ script, onComplete, finishLabel, replayKey = 0 }
       }
       // visible message (penny / user / card)
       additions.push({ key: `s${seq.current++}`, node: step });
-      i += 1;
+      if (step.goto === 'END') i = script.length;
+      else if (step.goto != null) i = idIndex[step.goto] ?? i + 1;
+      else i += 1;
       break; // one message per reveal
     }
     cursor.current = i;
     if (additions.length) setShown((prev) => [...prev, ...additions]);
     if (i >= script.length) setEnded(true);
-  }, [script]);
+  }, [script, idIndex]);
 
   // (re)start when the script or replayKey changes
   useEffect(() => {

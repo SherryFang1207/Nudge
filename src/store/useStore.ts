@@ -37,6 +37,7 @@ interface Stats {
 }
 
 interface NewItemInput {
+  id?: string; // optional fixed id so a scene can reference what it created
   name: string;
   image: string;
   price?: number;
@@ -111,10 +112,11 @@ export const useStore = create<State>((set, get) => ({
     set((s) => (s.categories.some((c) => c.id === cat.id) ? s : { categories: [...s.categories, cat] })),
 
   createItem: (input) => {
-    const id = uid('item');
-    set((s) => ({
-      items: [...s.items, { id, status: 'wanted', ...input }],
-    }));
+    const id = input.id ?? uid('item');
+    set((s) => {
+      const without = s.items.filter((it) => it.id !== id); // upsert by id (replay-safe)
+      return { items: [...without, { status: 'wanted', ...input, id }] };
+    });
     return id;
   },
 
