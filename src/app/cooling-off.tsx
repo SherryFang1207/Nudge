@@ -65,13 +65,27 @@ export default function CoolingOffScene() {
   const build = useCallback((api: SceneApi): Step[] => {
     const get = () => useStore.getState();
     const dress = () => getItem(DRESS)!;
+    const roast = get().tone === 'roast';
+
+    const opener: Step[] = roast
+      ? [
+          { type: 'penny', mood: 'roast', text: 'Alright — you asked for the harsh version, so here it is 🔥' },
+          {
+            type: 'penny',
+            mood: 'roast',
+            text: 'Third Shein order this week. Your cart’s fuller than your deadline list. And that floral dress? You’ve got three almost exactly like it in your closet.',
+          },
+        ]
+      : [
+          { type: 'penny', mood: 'happy', text: 'Hey — quick one, and totally no judgment 💛' },
+          {
+            type: 'penny',
+            text: 'I noticed 2 Shein orders this week, about $180 total. Have you maybe been a little tired, shopping to unwind?',
+          },
+        ];
 
     return [
-      { type: 'penny', mood: 'happy', text: 'Hey — quick one, and totally no judgment 💛' },
-      {
-        type: 'penny',
-        text: 'I noticed 2 Shein orders this week, about $180 total. Have you maybe been a little tired, shopping to unwind?',
-      },
+      ...opener,
       { type: 'user', text: 'honestly… yeah, deadlines everywhere lately 😮‍💨' },
       { type: 'penny', mood: 'thinking', text: 'That’s completely fair — this season is a lot 🫂 Is there something specific you’re eyeing right now?' },
       { type: 'user', text: 'this floral dress kept popping up… idk' },
