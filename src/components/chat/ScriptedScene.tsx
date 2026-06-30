@@ -11,8 +11,10 @@ import { Colors, Spacing } from '@/constants/theme';
 
 interface ScriptedSceneProps {
   script: Step[];
-  /** Called once the last step is passed. */
+  /** Called when the scene ends (automatically, or via the finish button). */
   onComplete?: () => void;
+  /** When set, the end of the scene shows this button instead of auto-completing. */
+  finishLabel?: string;
   /** Reset/replay key — changing it restarts the scene. */
   replayKey?: number;
 }
@@ -24,7 +26,7 @@ type Rendered = { key: string; node: Step };
  * Tap-to-advance conversation player. One tap reveals the next message;
  * `action` steps run silently in between; `choice` steps wait for a button.
  */
-export function ScriptedScene({ script, onComplete, replayKey = 0 }: ScriptedSceneProps) {
+export function ScriptedScene({ script, onComplete, finishLabel, replayKey = 0 }: ScriptedSceneProps) {
   const idIndex = useMemo(() => {
     const m: Record<string, number> = {};
     script.forEach((s, i) => {
@@ -35,7 +37,7 @@ export function ScriptedScene({ script, onComplete, replayKey = 0 }: ScriptedSce
 
   const [shown, setShown] = useState<Rendered[]>([]);
   const [choice, setChoice] = useState<ChoiceStep | null>(null);
-  const [done, setDone] = useState(false);
+  const [ended, setEnded] = useState(false);
   const cursor = useRef(0); // next script index to process
   const seq = useRef(0); // unique keys
   const scrollRef = useRef<ScrollView>(null);
@@ -64,17 +66,8 @@ export function ScriptedScene({ script, onComplete, replayKey = 0 }: ScriptedSce
     }
     cursor.current = i;
     if (additions.length) setShown((prev) => [...prev, ...additions]);
-    if (i >= script.length && !additions.length) {
-      // reached the end with nothing new (e.g. trailing actions)
-      finish();
-    }
+    if (i >= script.length) setEnded(true);
   }, [script]);
-
-  const finish = useCallback(() => {
-    if (done) return;
-    setDone(true);
-    onComplete?.();
-  }, [done, onComplete]);
 
   // (re)start when the script or replayKey changes
   useEffect(() => {
@@ -82,19 +75,21 @@ export function ScriptedScene({ script, onComplete, replayKey = 0 }: ScriptedSce
     seq.current = 0;
     setShown([]);
     setChoice(null);
-    setDone(false);
+    setEnded(false);
     // reveal the first message on next tick so state resets land first
     const t = setTimeout(reveal, 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [script, replayKey]);
 
+  // auto-complete when there's no explicit finish button
+  useEffect(() => {
+    if (ended && !finishLabel) onComplete?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ended, finishLabel]);
+
   const handleTapAdvance = () => {
-    if (choice) return; // must pick an option
-    if (cursor.current >= script.length) {
-      finish();
-      return;
-    }
+    if (choice || ended) return; // must pick an option / scene over
     reveal();
   };
 
@@ -106,8 +101,6 @@ export function ScriptedScene({ script, onComplete, replayKey = 0 }: ScriptedSce
     // reveal after the choice resolves
     setTimeout(reveal, 0);
   };
-
-  const atEnd = cursor.current >= script.length && !choice;
 
   return (
     <View style={styles.root}>
@@ -143,13 +136,19 @@ export function ScriptedScene({ script, onComplete, replayKey = 0 }: ScriptedSce
               />
             ))}
           </Animated.View>
-        ) : atEnd ? null : (
-          <View style={styles.hintRow}>
-            <Ionicons name="chevron-up" size={14} color={Colors.textTertiary} />
-            <AppText variant="caption" color={Colors.textTertiary}>
-              tap to continue
+        ) : ended ? (
+          finishLabel ? (
+            <Animated.View entering={FadeIn}>
+              <Button label={finishLabel} variant="sage" full onPress={() => onComplete?.()} />
+            </Animated.View>
+          ) : null
+        ) : (
+          <Pressable onPress={handleTapAdvance} style={({ pressed }) => [styles.continue, pressed && styles.continuePressed]}>
+            <AppText variant="label" weight="bold" color={Colors.primaryDark}>
+              Tap to continue
             </AppText>
-          </View>
+            <Ionicons name="arrow-forward-circle" size={18} color={Colors.primaryDark} />
+          </Pressable>
         )}
       </View>
     </View>
@@ -183,5 +182,14 @@ const styles = StyleSheet.create({
   },
   choices: { gap: Spacing.sm },
   prompt: { marginBottom: Spacing.xs },
-  hintRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: Spacing.sm },
+  continue: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.sm,
+    paddingVertical: Spacing.md,
+    borderRadius: 999,
+    backgroundColor: Colors.primarySoft,
+  },
+  continuePressed: { opacity: 0.7 },
 });

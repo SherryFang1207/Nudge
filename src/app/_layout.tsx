@@ -38,6 +38,7 @@ export default function RootLayout() {
         <StatusBar style="dark" />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.background } }}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="categorize" options={{ presentation: 'modal' }} />
           <Stack.Screen name="ask" options={{ presentation: 'modal' }} />
           <Stack.Screen name="roadmap" options={{ presentation: 'modal' }} />
         </Stack>
